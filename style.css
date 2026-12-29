@@ -1,0 +1,58 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #4fa8e8 0%, #8ed1fc 55%, #dff4ff 100%);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #102a43;
+}
+
+.game-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.hud {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(16, 42, 67, 0.12);
+}
+
+.hud h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.hud p {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #243b53;
+}
+
+#game-canvas {
+  width: min(960px, 92vw);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border-radius: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px rgba(16, 42, 67, 0.22);
+  background: #7cc6fe;
+}

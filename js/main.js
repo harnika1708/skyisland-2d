@@ -47,6 +47,7 @@ const LEVELS = {
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let levelIslands = createLevelIslands(selectedLevel);
+const player = new Player(levelIslands[0].x, levelIslands[0].y - 80);
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
 
@@ -61,6 +62,10 @@ function showScreen(screen) {
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
   levelIslands = createLevelIslands(levelNumber);
+  const firstIsland = levelIslands[0];
+  player.spawnX = firstIsland.x;
+  player.spawnY = firstIsland.y - 80;
+  player.reset();
   const levelInfo = LEVELS[levelNumber] || LEVELS[1];
   hudLevelLabel.textContent = `Level ${levelNumber}: ${levelInfo.name}`;
   showScreen("playing");
@@ -93,6 +98,7 @@ function update(dt, engine) {
     for (const island of levelIslands) {
       island.update(dt, engine.elapsedTime);
     }
+    player.update(dt, engine, levelIslands, canvas.width, canvas.height);
   }
 }
 
@@ -106,6 +112,7 @@ function render(ctx, engine) {
     for (const island of levelIslands) {
       island.render(ctx, engine.elapsedTime);
     }
+    player.render(ctx);
 
     ctx.font = "600 12px monospace";
     ctx.textAlign = "right";

@@ -191,9 +191,9 @@ function createLevelObstacles(levelNumber) {
   if (levelNumber === 3) {
     return [
       new SkyObstacle({ x: 255, y: 265, radius: 17, phase: 0.2 }),
-      new MovingBlocker({ x: 418, y: 220, width: 22, height: 54, axis: "vertical", range: 52, speed: 2.0, phase: 0.5 }),
-      new MovingBlocker({ x: 590, y: 185, width: 56, height: 22, axis: "horizontal", range: 64, speed: 2.1, phase: 1.4 }),
-      new SkyObstacle({ x: 760, y: 185, radius: 17, phase: 2.5 })
+      new MovingBlocker({ x: 418, y: 220, width: 22, height: 54, axis: "vertical", range: 56, speed: 2.2, phase: 0.5 }),
+      new MovingBlocker({ x: 590, y: 185, width: 58, height: 22, axis: "horizontal", range: 68, speed: 2.3, phase: 1.4 }),
+      new MovingBlocker({ x: 755, y: 190, width: 22, height: 52, axis: "vertical", range: 48, speed: 2.1, phase: 2.5 })
     ];
   }
   // Level 1: Training Island (no obstacles or moving blockers)

@@ -46,13 +46,13 @@ const LEVELS = {
     distantGrass: "rgba(130, 190, 188, 0.56)"
   },
   3: {
-    name: "Crystal Peak",
-    skyTop: "#5a5ca8",
-    skyMid: "#a29fe0",
-    skyBot: "#f5e9ff",
-    sunGlow: "rgba(255, 236, 224, 0.95)",
-    distantRock: "rgba(122, 118, 168, 0.52)",
-    distantGrass: "rgba(136, 178, 212, 0.56)"
+    name: "Sky Island Challenge",
+    skyTop: "#3c2f6e",
+    skyMid: "#8c5fa8",
+    skyBot: "#ffb8a6",
+    sunGlow: "rgba(255, 206, 178, 0.95)",
+    distantRock: "rgba(92, 68, 128, 0.52)",
+    distantGrass: "rgba(176, 128, 170, 0.55)"
   }
 };
 
@@ -118,6 +118,10 @@ function startLevel(levelNumber) {
     player.maxEnergy = 80;
     player.energyDrainRate = 46;
     player.groundRechargeRate = 12;
+  } else if (levelNumber === 3) {
+    player.maxEnergy = 75;
+    player.energyDrainRate = 48;
+    player.groundRechargeRate = 10;
   } else {
     player.maxEnergy = 100;
     player.energyDrainRate = 38;

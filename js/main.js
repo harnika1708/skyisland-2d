@@ -123,7 +123,18 @@ function drawIsland(x, y, width, height) {
   ctx.restore();
 }
 
-function render() {
+function update(dt) {
+  time += dt;
+
+  for (const cloud of clouds) {
+    cloud.x += cloud.speed * 60 * dt;
+    if (cloud.x > canvas.width + 100) {
+      cloud.x = -120;
+    }
+  }
+}
+
+function render(ctx, engine) {
   const { width, height } = canvas;
   const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
 
@@ -145,19 +156,15 @@ function render() {
   ctx.arc(800, 95, 130, 0, Math.PI * 2);
   ctx.fill();
 
-  // Moving clouds
+  // Clouds
   for (const cloud of clouds) {
-    cloud.x += cloud.speed;
-    if (cloud.x > width + 100) {
-      cloud.x = -120;
-    }
     drawCloud(cloud.x, cloud.y, cloud.scale);
   }
 
   // Gently floating islands
-  const bobMain = Math.sin(time * 0.025) * 6;
-  const bobLeft = Math.sin(time * 0.03 + 1.4) * 8;
-  const bobRight = Math.sin(time * 0.022 + 2.7) * 7;
+  const bobMain = Math.sin(time * 1.5) * 6;
+  const bobLeft = Math.sin(time * 1.8 + 1.4) * 8;
+  const bobRight = Math.sin(time * 1.3 + 2.7) * 7;
 
   drawIsland(160, 390 + bobLeft, 170, 72);
   drawIsland(805, 365 + bobRight, 190, 80);
@@ -172,10 +179,19 @@ function render() {
     ctx.font = "500 15px 'Trebuchet MS', system-ui, sans-serif";
     ctx.fillStyle = "rgba(36, 59, 83, 0.85)";
     ctx.fillText("Press Esc or click Main Menu to return", width / 2, 260);
-  }
 
-  time += 1;
-  requestAnimationFrame(render);
+    // Subtle FPS indicator when playing
+    ctx.font = "600 12px monospace";
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(16, 42, 67, 0.55)";
+    ctx.fillText(`FPS: ${engine.fps}`, width - 16, height - 12);
+  }
 }
 
-render();
+const engine = new GameEngine(canvas, {
+  onUpdate: update,
+  onRender: render
+});
+
+engine.init();
+engine.start();

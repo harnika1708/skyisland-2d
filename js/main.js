@@ -9,6 +9,7 @@ const completeSummary = document.getElementById("complete-summary");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
 const hudScoreLabel = document.getElementById("hud-score-label");
+const hudHighScoreLabel = document.getElementById("hud-highscore-label");
 const hudTimeLabel = document.getElementById("hud-time-label");
 const hudProgressLabel = document.getElementById("hud-progress-label");
 const energyBarFill = document.getElementById("energy-bar-fill");
@@ -64,7 +65,7 @@ const LEVELS = {
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let unlockedLevel = Number(localStorage.getItem("skyIslandUnlockedLevel")) || 1;
-let levelScore = 0;
+const scoring = new ScoringSystem();
 let levelTime = 0;
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
@@ -118,7 +119,8 @@ function formatTime(seconds) {
 }
 
 function updateStatsHud() {
-  hudScoreLabel.textContent = `Score: ${levelScore}`;
+  hudScoreLabel.textContent = `Score: ${scoring.score}`;
+  hudHighScoreLabel.textContent = `Best: ${scoring.highScore}`;
   hudTimeLabel.textContent = formatTime(levelTime);
 }
 
@@ -142,7 +144,7 @@ function showScreen(screen) {
 
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
-  levelScore = 0;
+  scoring.reset();
   levelTime = 0;
   levelIslands = createLevelIslands(levelNumber);
   levelAirCurrents = createLevelAirCurrents(levelNumber);
@@ -261,7 +263,7 @@ function update(dt, engine) {
       const dy = player.y + player.height * 0.5 - orb.y;
       if (Math.hypot(dx, dy) < orb.radius + 20) {
         player.energy = Math.min(player.maxEnergy, player.energy + orb.amount);
-        levelScore += 50;
+        scoring.addOrbCollect();
         orb.respawnTimer = 4.5;
       }
     }
@@ -272,11 +274,14 @@ function update(dt, engine) {
     if (player.standingIsland) {
       if (!player.standingIsland.visited) {
         player.standingIsland.visited = true;
-        levelScore += 100;
+        scoring.addIslandVisit();
         updateProgressHud();
       }
       if (player.standingIsland.isDestination) {
-        levelScore += 250;
+        const bonus = scoring.addLevelComplete(
+          player.energy / player.maxEnergy,
+          levelTime
+        );
         if (selectedLevel < 3 && unlockedLevel < selectedLevel + 1) {
           unlockedLevel = selectedLevel + 1;
           localStorage.setItem("skyIslandUnlockedLevel", String(unlockedLevel));
@@ -284,7 +289,7 @@ function update(dt, engine) {
         }
         const visitedCount = levelIslands.filter((i) => i.visited).length;
         const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
-        completeSummary.textContent = `You cleared ${levelInfo.name} • Score: ${levelScore} • Time: ${formatTime(levelTime)} • Islands: ${visitedCount}/${levelIslands.length}`;
+        completeSummary.textContent = `Cleared ${levelInfo.name} • Score: ${scoring.score} (Best: ${scoring.highScore}) • Wind Bonus: +${bonus.windEfficiencyBonus} • Time: ${formatTime(levelTime)} • Islands: ${visitedCount}/${levelIslands.length}`;
         btnNextLevel.textContent = selectedLevel < 3 ? "Next Level" : "Play Again";
         updateStatsHud();
         showScreen("complete");

@@ -67,6 +67,7 @@ let selectedLevel = 1;
 let unlockedLevel = Number(localStorage.getItem("skyIslandUnlockedLevel")) || 1;
 const scoring = new ScoringSystem();
 let levelTime = 0;
+let levelTimeLimit = null; // null = untimed (Level 1), number = countdown seconds
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
 let levelObstacles = createLevelObstacles(selectedLevel);
@@ -121,7 +122,12 @@ function formatTime(seconds) {
 function updateStatsHud() {
   hudScoreLabel.textContent = `Score: ${scoring.score}`;
   hudHighScoreLabel.textContent = `Best: ${scoring.highScore}`;
-  hudTimeLabel.textContent = formatTime(levelTime);
+  if (levelTimeLimit !== null) {
+    const remaining = Math.max(0, levelTimeLimit - levelTime);
+    hudTimeLabel.textContent = `Time: ${formatTime(remaining)}`;
+  } else {
+    hudTimeLabel.textContent = `Time: ${formatTime(levelTime)}`;
+  }
 }
 
 function updateProgressHud() {
@@ -140,12 +146,17 @@ function showScreen(screen) {
     "active",
     screen === "playing" || screen === "paused" || screen === "complete"
   );
+  if (btnHudPause) {
+    btnHudPause.textContent = screen === "paused" ? "Resume" : "Pause";
+  }
 }
 
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
   scoring.reset();
   levelTime = 0;
+  // Level 1 is untimed; harder levels use countdown timers
+  levelTimeLimit = levelNumber === 2 ? 60 : levelNumber === 3 ? 45 : null;
   levelIslands = createLevelIslands(levelNumber);
   levelAirCurrents = createLevelAirCurrents(levelNumber);
   levelObstacles = createLevelObstacles(levelNumber);
@@ -243,6 +254,10 @@ function update(dt, engine) {
   environment.update(dt);
   if (currentState === "playing") {
     levelTime += dt;
+    if (levelTimeLimit !== null && levelTime >= levelTimeLimit) {
+      startLevel(selectedLevel);
+      return;
+    }
     for (const current of levelAirCurrents) {
       current.update(dt);
       current.applyForce(player, dt, player.airCurrentActive);

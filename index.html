@@ -7,12 +7,85 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="game-wrapper">
-    <header class="hud">
-      <h1>Sky Island 2D</h1>
-      <p id="status-text">Phase 1 Ready</p>
-    </header>
-    <canvas id="game-canvas" width="960" height="540" aria-label="Sky Island 2D Game Canvas"></canvas>
+  <main class="game-shell">
+    <div class="stage">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Sky Island 2D Game Canvas"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="menu-screen" class="overlay active" aria-label="Main Menu">
+        <div class="title-block">
+          <span class="subtitle">2D Floating Adventure</span>
+          <h1 class="game-title">Sky Island</h1>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu Actions">
+          <button id="btn-play" class="game-btn btn-primary" type="button">
+            Play
+          </button>
+          <button id="btn-levels" class="game-btn btn-secondary" type="button">
+            Level Select
+          </button>
+          <button id="btn-instructions" class="game-btn btn-secondary" type="button">
+            Instructions
+          </button>
+        </nav>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section id="levels-screen" class="overlay" aria-label="Level Select">
+        <div class="panel">
+          <h2 class="panel-title">Select a Level</h2>
+          <div class="level-grid">
+            <button class="level-card" type="button" data-level="1">
+              <span class="level-num">1</span>
+              <span class="level-name">Cloud Meadow</span>
+              <span class="level-tag">Easy</span>
+            </button>
+            <button class="level-card" type="button" data-level="2">
+              <span class="level-num">2</span>
+              <span class="level-name">Wind Bridge</span>
+              <span class="level-tag">Medium</span>
+            </button>
+            <button class="level-card" type="button" data-level="3">
+              <span class="level-num">3</span>
+              <span class="level-name">Crystal Peak</span>
+              <span class="level-tag">Hard</span>
+            </button>
+          </div>
+          <button id="btn-levels-back" class="game-btn btn-back" type="button">
+            Back to Menu
+          </button>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section id="instructions-screen" class="overlay" aria-label="Instructions">
+        <div class="panel">
+          <h2 class="panel-title">How to Play</h2>
+          <ul class="instructions-list">
+            <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> <span>Move left &amp; right</span></li>
+            <li><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> <span>Jump across islands</span></li>
+            <li><kbd>Esc</kbd> <span>Return to Main Menu</span></li>
+          </ul>
+          <p class="instructions-note">
+            Collect glowing sky crystals and reach the portal on each floating island without falling into the clouds!
+          </p>
+          <button id="btn-instructions-back" class="game-btn btn-back" type="button">
+            Back to Menu
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Game HUD Overlay -->
+      <section id="game-hud" class="hud-overlay" aria-label="Game HUD">
+        <div class="hud-pill">
+          <span id="hud-level-label">Level 1: Cloud Meadow</span>
+        </div>
+        <button id="btn-hud-menu" class="game-btn btn-small" type="button">
+          Main Menu
+        </button>
+      </section>
+    </div>
   </main>
 
   <script src="js/main.js"></script>

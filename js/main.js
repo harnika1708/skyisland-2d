@@ -16,6 +16,7 @@ const btnPlay = document.getElementById("btn-play");
 const btnLevels = document.getElementById("btn-levels");
 const btnInstructions = document.getElementById("btn-instructions");
 const btnLevelsBack = document.getElementById("btn-levels-back");
+const btnStartSelected = document.getElementById("btn-start-selected");
 const btnInstructionsBack = document.getElementById("btn-instructions-back");
 const btnResume = document.getElementById("btn-resume");
 const btnRestart = document.getElementById("btn-restart");
@@ -58,6 +59,7 @@ const LEVELS = {
 
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
+let unlockedLevel = Number(localStorage.getItem("skyIslandUnlockedLevel")) || 1;
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
 let levelObstacles = createLevelObstacles(selectedLevel);
@@ -85,6 +87,22 @@ function updateEnergyMeter() {
 }
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
+
+function updateLevelCards() {
+  levelCards.forEach((card) => {
+    const levelNum = Number(card.dataset.level) || 1;
+    const isUnlocked = levelNum <= unlockedLevel;
+    card.classList.toggle("locked", !isUnlocked);
+    card.classList.toggle("selected", isUnlocked && levelNum === selectedLevel);
+    card.disabled = !isUnlocked;
+
+    const statusEl = card.querySelector(".level-lock-state");
+    if (statusEl) {
+      statusEl.textContent = isUnlocked ? "Unlocked" : "Locked";
+    }
+  });
+  btnStartSelected.textContent = `Start Level ${selectedLevel}`;
+}
 
 function updateProgressHud() {
   const visitedCount = levelIslands.filter((island) => island.visited).length;
@@ -137,7 +155,11 @@ function startLevel(levelNumber) {
 
 // Button handlers
 btnPlay.addEventListener("click", () => startLevel(selectedLevel));
-btnLevels.addEventListener("click", () => showScreen("levels"));
+btnLevels.addEventListener("click", () => {
+  updateLevelCards();
+  showScreen("levels");
+});
+btnStartSelected.addEventListener("click", () => startLevel(selectedLevel));
 btnInstructions.addEventListener("click", () => showScreen("instructions"));
 btnLevelsBack.addEventListener("click", () => showScreen("menu"));
 btnInstructionsBack.addEventListener("click", () => showScreen("menu"));
@@ -155,7 +177,9 @@ btnHudMenu.addEventListener("click", () => showScreen("menu"));
 levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     const levelNum = Number(card.dataset.level) || 1;
-    startLevel(levelNum);
+    if (levelNum > unlockedLevel) return;
+    selectedLevel = levelNum;
+    updateLevelCards();
   });
 });
 
@@ -220,6 +244,11 @@ function update(dt, engine) {
         updateProgressHud();
       }
       if (player.standingIsland.isDestination) {
+        if (selectedLevel < 3 && unlockedLevel < selectedLevel + 1) {
+          unlockedLevel = selectedLevel + 1;
+          localStorage.setItem("skyIslandUnlockedLevel", String(unlockedLevel));
+          updateLevelCards();
+        }
         const visitedCount = levelIslands.filter((i) => i.visited).length;
         const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
         completeSummary.textContent = `You cleared ${levelInfo.name} (${visitedCount}/${levelIslands.length} islands visited)!`;

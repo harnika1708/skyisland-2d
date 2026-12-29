@@ -33,6 +33,7 @@ const btnReplayLevel = document.getElementById("btn-replay-level");
 const btnCompleteMenu = document.getElementById("btn-complete-menu");
 const btnGameOverRetry = document.getElementById("btn-gameover-retry");
 const btnGameOverMenu = document.getElementById("btn-gameover-menu");
+const btnHudMute = document.getElementById("btn-hud-mute");
 const btnHudPause = document.getElementById("btn-hud-pause");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
@@ -72,6 +73,9 @@ let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let unlockedLevel = Number(localStorage.getItem("skyIslandUnlockedLevel")) || 1;
 const scoring = new ScoringSystem();
+const audio = new AudioManager();
+let landingPuffs = [];
+let wasPlayerGrounded = false;
 let levelTime = 0;
 let levelTimeLimit = null; // null = untimed (Level 1), number = countdown seconds
 let levelIslands = createLevelIslands(selectedLevel);
@@ -141,7 +145,23 @@ function updateProgressHud() {
   hudProgressLabel.textContent = `Islands: ${visitedCount}/${levelIslands.length}`;
 }
 
+function spawnLandingPuffs(x, y) {
+  for (let i = 0; i < 6; i++) {
+    landingPuffs.push({
+      x: x + (Math.random() - 0.5) * 20,
+      y,
+      vx: (Math.random() - 0.5) * 90,
+      vy: -25 - Math.random() * 45,
+      radius: 4 + Math.random() * 4,
+      life: 0.35 + Math.random() * 0.2,
+      maxLife: 0.55
+    });
+  }
+}
+
 function showGameOver(reason) {
+  audio.stopMusic();
+  audio.playGameOver();
   gameOverReason.textContent = `${reason} • Score: ${scoring.score} (Best: ${scoring.highScore})`;
   showScreen("gameover");
 }
@@ -191,6 +211,9 @@ function startLevel(levelNumber) {
     player.groundRechargeRate = 18;
   }
   player.reset();
+  landingPuffs = [];
+  wasPlayerGrounded = false;
+  audio.startMusic(levelNumber);
   updateEnergyMeter();
   updateProgressHud();
   updateStatsHud();
@@ -220,6 +243,11 @@ btnReplayLevel.addEventListener("click", () => startLevel(selectedLevel));
 btnCompleteMenu.addEventListener("click", () => showScreen("menu"));
 btnGameOverRetry.addEventListener("click", () => startLevel(selectedLevel));
 btnGameOverMenu.addEventListener("click", () => showScreen("menu"));
+btnHudMute.textContent = audio.muted ? "Muted" : "Sound On";
+btnHudMute.addEventListener("click", () => {
+  const muted = audio.toggleMute();
+  btnHudMute.textContent = muted ? "Muted" : "Sound On";
+});
 btnHudPause.addEventListener("click", () => {
   if (currentState === "playing") {
     showScreen("paused");
@@ -293,11 +321,28 @@ function update(dt, engine) {
       if (Math.hypot(dx, dy) < orb.radius + 20) {
         player.energy = Math.min(player.maxEnergy, player.energy + orb.amount);
         scoring.addOrbCollect();
+        audio.playOrb();
         orb.respawnTimer = 4.5;
       }
     }
     player.update(dt, engine, levelIslands, canvas.width, canvas.height);
     resolveWorldBoundaries(player, canvas.width);
+
+    // Landing cloud puff effect & sound
+    if (player.grounded && !wasPlayerGrounded) {
+      spawnLandingPuffs(player.x, player.y + player.height);
+      audio.playLand();
+    }
+    wasPlayerGrounded = player.grounded;
+
+    // Update landing puffs
+    for (let i = landingPuffs.length - 1; i >= 0; i--) {
+      const p = landingPuffs[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) landingPuffs.splice(i, 1);
+    }
 
     // Island landing & progression tracking
     if (player.standingIsland) {
@@ -340,6 +385,8 @@ function update(dt, engine) {
         }
 
         updateStatsHud();
+        audio.stopMusic();
+        audio.playWin();
         showScreen("complete");
       }
     }
@@ -424,6 +471,15 @@ function render(ctx, engine) {
       ctx.stroke();
     }
     player.render(ctx);
+
+    // Render landing dust/cloud puffs
+    for (const p of landingPuffs) {
+      const alpha = Math.max(0, p.life / p.maxLife) * 0.75;
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.font = "600 12px monospace";
     ctx.textAlign = "right";

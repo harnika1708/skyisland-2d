@@ -37,7 +37,7 @@ const LEVELS = {
     distantGrass: "rgba(114, 196, 178, 0.58)"
   },
   2: {
-    name: "Wind Bridge",
+    name: "Sky Island Escape",
     skyTop: "#4f7ec9",
     skyMid: "#99c0f5",
     skyBot: "#ffeede",
@@ -113,6 +113,16 @@ function startLevel(levelNumber) {
   const firstIsland = levelIslands[0];
   player.spawnX = firstIsland.x;
   player.spawnY = firstIsland.y - 80;
+  // Tighter energy balance for harder levels
+  if (levelNumber === 2) {
+    player.maxEnergy = 80;
+    player.energyDrainRate = 46;
+    player.groundRechargeRate = 12;
+  } else {
+    player.maxEnergy = 100;
+    player.energyDrainRate = 38;
+    player.groundRechargeRate = 18;
+  }
   player.reset();
   updateEnergyMeter();
   updateProgressHud();

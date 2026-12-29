@@ -184,8 +184,8 @@ function createLevelObstacles(levelNumber) {
   if (levelNumber === 2) {
     return [
       new SkyObstacle({ x: 300, y: 265, radius: 17, phase: 0.4 }),
-      new MovingBlocker({ x: 472, y: 250, width: 54, height: 22, axis: "horizontal", range: 58, speed: 1.7, phase: 0.0 }),
-      new SkyObstacle({ x: 645, y: 245, radius: 18, phase: 1.8 })
+      new MovingBlocker({ x: 472, y: 248, width: 54, height: 22, axis: "horizontal", range: 62, speed: 1.9, phase: 0.0 }),
+      new MovingBlocker({ x: 645, y: 248, width: 22, height: 50, axis: "vertical", range: 48, speed: 1.8, phase: 1.2 })
     ];
   }
   if (levelNumber === 3) {

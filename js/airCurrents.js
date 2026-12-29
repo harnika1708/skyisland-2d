@@ -135,9 +135,9 @@ class AirCurrent {
 function createLevelAirCurrents(levelNumber) {
   if (levelNumber === 2) {
     return [
-      new AirCurrent({ x: 270, y: 375, width: 70, height: 150, angle: 0.22 }),
-      new AirCurrent({ x: 472, y: 330, width: 68, height: 140, angle: 0.18 }),
-      new AirCurrent({ x: 662, y: 328, width: 70, height: 145, angle: 0.14 })
+      new AirCurrent({ x: 270, y: 375, width: 58, height: 145, angle: 0.24, strength: 1.05 }),
+      new AirCurrent({ x: 472, y: 332, width: 56, height: 138, angle: 0.2, strength: 1.0 }),
+      new AirCurrent({ x: 662, y: 328, width: 58, height: 142, angle: 0.16, strength: 1.05 })
     ];
   }
   if (levelNumber === 3) {

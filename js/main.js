@@ -5,7 +5,11 @@ const levelsScreen = document.getElementById("levels-screen");
 const instructionsScreen = document.getElementById("instructions-screen");
 const pauseScreen = document.getElementById("pause-screen");
 const levelCompleteScreen = document.getElementById("level-complete-screen");
+const completeTitle = document.getElementById("complete-title");
 const completeSummary = document.getElementById("complete-summary");
+const completeRequirement = document.getElementById("complete-requirement");
+const gameOverScreen = document.getElementById("game-over-screen");
+const gameOverReason = document.getElementById("gameover-reason");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
 const hudScoreLabel = document.getElementById("hud-score-label");
@@ -27,6 +31,8 @@ const btnPauseMenu = document.getElementById("btn-pause-menu");
 const btnNextLevel = document.getElementById("btn-next-level");
 const btnReplayLevel = document.getElementById("btn-replay-level");
 const btnCompleteMenu = document.getElementById("btn-complete-menu");
+const btnGameOverRetry = document.getElementById("btn-gameover-retry");
+const btnGameOverMenu = document.getElementById("btn-gameover-menu");
 const btnHudPause = document.getElementById("btn-hud-pause");
 const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
@@ -135,6 +141,11 @@ function updateProgressHud() {
   hudProgressLabel.textContent = `Islands: ${visitedCount}/${levelIslands.length}`;
 }
 
+function showGameOver(reason) {
+  gameOverReason.textContent = `${reason} • Score: ${scoring.score} (Best: ${scoring.highScore})`;
+  showScreen("gameover");
+}
+
 function showScreen(screen) {
   currentState = screen;
   menuScreen.classList.toggle("active", screen === "menu");
@@ -142,9 +153,10 @@ function showScreen(screen) {
   instructionsScreen.classList.toggle("active", screen === "instructions");
   pauseScreen.classList.toggle("active", screen === "paused");
   levelCompleteScreen.classList.toggle("active", screen === "complete");
+  gameOverScreen.classList.toggle("active", screen === "gameover");
   gameHud.classList.toggle(
     "active",
-    screen === "playing" || screen === "paused" || screen === "complete"
+    screen === "playing" || screen === "paused" || screen === "complete" || screen === "gameover"
   );
   if (btnHudPause) {
     btnHudPause.textContent = screen === "paused" ? "Resume" : "Pause";
@@ -206,6 +218,8 @@ btnNextLevel.addEventListener("click", () => {
 });
 btnReplayLevel.addEventListener("click", () => startLevel(selectedLevel));
 btnCompleteMenu.addEventListener("click", () => showScreen("menu"));
+btnGameOverRetry.addEventListener("click", () => startLevel(selectedLevel));
+btnGameOverMenu.addEventListener("click", () => showScreen("menu"));
 btnHudPause.addEventListener("click", () => {
   if (currentState === "playing") {
     showScreen("paused");
@@ -255,7 +269,7 @@ function update(dt, engine) {
   if (currentState === "playing") {
     levelTime += dt;
     if (levelTimeLimit !== null && levelTime >= levelTimeLimit) {
-      startLevel(selectedLevel);
+      showGameOver("Time's up!");
       return;
     }
     for (const current of levelAirCurrents) {
@@ -297,23 +311,44 @@ function update(dt, engine) {
           player.energy / player.maxEnergy,
           levelTime
         );
-        if (selectedLevel < 3 && unlockedLevel < selectedLevel + 1) {
+        const minScoreForNext = selectedLevel === 1 ? 200 : 250;
+        const canAdvance = selectedLevel < 3 && scoring.score >= minScoreForNext;
+        if (canAdvance && unlockedLevel < selectedLevel + 1) {
           unlockedLevel = selectedLevel + 1;
           localStorage.setItem("skyIslandUnlockedLevel", String(unlockedLevel));
           updateLevelCards();
         }
         const visitedCount = levelIslands.filter((i) => i.visited).length;
         const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
+        const isFinalLevel = selectedLevel === 3;
+
+        completeTitle.textContent = isFinalLevel ? "Game Won!" : "Level Complete!";
         completeSummary.textContent = `Cleared ${levelInfo.name} • Score: ${scoring.score} (Best: ${scoring.highScore}) • Wind Bonus: +${bonus.windEfficiencyBonus} • Time: ${formatTime(levelTime)} • Islands: ${visitedCount}/${levelIslands.length}`;
-        btnNextLevel.textContent = selectedLevel < 3 ? "Next Level" : "Play Again";
+
+        if (isFinalLevel) {
+          completeRequirement.textContent = "Congratulations! You conquered all Sky Islands!";
+          btnNextLevel.textContent = "Play Again";
+          btnNextLevel.disabled = false;
+        } else if (canAdvance) {
+          completeRequirement.textContent = "Next level unlocked!";
+          btnNextLevel.textContent = "Next Level";
+          btnNextLevel.disabled = false;
+        } else {
+          completeRequirement.textContent = `Score at least ${minScoreForNext} to unlock the next level.`;
+          btnNextLevel.textContent = "Next Level (Locked)";
+          btnNextLevel.disabled = true;
+        }
+
         updateStatsHud();
         showScreen("complete");
       }
     }
 
     // Obstacle collision or falling detection
-    if (checkObstacleCollision(player, levelObstacles) || checkFallOut(player, canvas.height)) {
-      player.reset();
+    if (checkObstacleCollision(player, levelObstacles)) {
+      showGameOver("You hit an obstacle!");
+    } else if (checkFallOut(player, canvas.height)) {
+      showGameOver("You fell into the clouds!");
     }
     updateEnergyMeter();
     updateStatsHud();

@@ -98,17 +98,32 @@
         </div>
       </section>
 
-      <!-- Level Complete Overlay -->
+      <!-- Level Complete / Game Won Overlay -->
       <section id="level-complete-screen" class="overlay" aria-label="Level Complete">
         <div class="panel">
-          <h2 class="panel-title">Level Complete!</h2>
+          <h2 id="complete-title" class="panel-title">Level Complete!</h2>
           <p id="complete-summary" class="instructions-note">
             You reached the destination sky island!
           </p>
+          <p id="complete-requirement" class="instructions-note"></p>
           <div class="menu-buttons">
             <button id="btn-next-level" class="game-btn btn-primary" type="button">Next Level</button>
-            <button id="btn-replay-level" class="game-btn btn-secondary" type="button">Replay</button>
+            <button id="btn-replay-level" class="game-btn btn-secondary" type="button">Retry</button>
             <button id="btn-complete-menu" class="game-btn btn-back" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="game-over-screen" class="overlay" aria-label="Game Over">
+        <div class="panel">
+          <h2 class="panel-title">Game Over</h2>
+          <p id="gameover-reason" class="instructions-note">
+            You fell into the clouds!
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-gameover-retry" class="game-btn btn-primary" type="button">Retry</button>
+            <button id="btn-gameover-menu" class="game-btn btn-back" type="button">Main Menu</button>
           </div>
         </div>
       </section>

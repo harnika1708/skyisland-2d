@@ -46,6 +46,7 @@ const LEVELS = {
 
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
+let levelIslands = createLevelIslands(selectedLevel);
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
 
@@ -59,6 +60,7 @@ function showScreen(screen) {
 
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
+  levelIslands = createLevelIslands(levelNumber);
   const levelInfo = LEVELS[levelNumber] || LEVELS[1];
   hudLevelLabel.textContent = `Level ${levelNumber}: ${levelInfo.name}`;
   showScreen("playing");
@@ -85,8 +87,13 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
-function update(dt) {
+function update(dt, engine) {
   environment.update(dt);
+  if (currentState === "playing") {
+    for (const island of levelIslands) {
+      island.update(dt, engine.elapsedTime);
+    }
+  }
 }
 
 function render(ctx, engine) {
@@ -96,14 +103,9 @@ function render(ctx, engine) {
   environment.render(ctx, levelInfo);
 
   if (currentState === "playing") {
-    ctx.fillStyle = "rgba(16, 42, 67, 0.85)";
-    ctx.font = "700 22px 'Trebuchet MS', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Playing ${levelInfo.name}`, width / 2, 230);
-
-    ctx.font = "500 15px 'Trebuchet MS', system-ui, sans-serif";
-    ctx.fillStyle = "rgba(36, 59, 83, 0.88)";
-    ctx.fillText("Press Esc or click Main Menu to return", width / 2, 260);
+    for (const island of levelIslands) {
+      island.render(ctx, engine.elapsedTime);
+    }
 
     ctx.font = "600 12px monospace";
     ctx.textAlign = "right";

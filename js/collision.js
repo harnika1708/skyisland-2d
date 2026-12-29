@@ -196,10 +196,8 @@ function createLevelObstacles(levelNumber) {
       new SkyObstacle({ x: 760, y: 185, radius: 17, phase: 2.5 })
     ];
   }
-  // Level 1: Cloud Meadow
-  return [
-    new SkyObstacle({ x: 530, y: 250, radius: 16, phase: 0.6 })
-  ];
+  // Level 1: Training Island (no obstacles or moving blockers)
+  return [];
 }
 
 function checkObstacleCollision(player, obstacles) {

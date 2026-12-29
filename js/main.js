@@ -28,7 +28,7 @@ const levelCards = document.querySelectorAll(".level-card");
 
 const LEVELS = {
   1: {
-    name: "Cloud Meadow",
+    name: "Training Island",
     skyTop: "#3399e6",
     skyMid: "#82d8ff",
     skyBot: "#eaf9ff",
@@ -222,6 +222,29 @@ function update(dt, engine) {
   }
 }
 
+function drawTutorialHint(ctx, x, y, text) {
+  ctx.save();
+  ctx.font = "700 13px 'Trebuchet MS', system-ui, sans-serif";
+  const paddingX = 12;
+  const textW = ctx.measureText(text).width;
+  const boxW = textW + paddingX * 2;
+  const boxH = 26;
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+  ctx.strokeStyle = "rgba(22, 78, 122, 0.25)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - boxW * 0.5, y - boxH * 0.5, boxW, boxH, 999);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#164e7a";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y + 1);
+  ctx.restore();
+}
+
 function render(ctx, engine) {
   const { width, height } = canvas;
   const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
@@ -237,6 +260,13 @@ function render(ctx, engine) {
     }
     for (const obstacle of levelObstacles) {
       obstacle.render(ctx);
+    }
+
+    // In-world tutorial hints for Level 1 (Training Island)
+    if (selectedLevel === 1) {
+      drawTutorialHint(ctx, 185, 312, "← → Move  •  ↑ Jump");
+      drawTutorialHint(ctx, 342, 268, "Hold Space in wind");
+      drawTutorialHint(ctx, 760, 232, "Reach the portal!");
     }
     // Render glowing energy recharge orbs
     for (const orb of energyOrbs) {

@@ -9,14 +9,18 @@ class Player {
 
     this.vx = 0;
     this.vy = 0;
-    this.speed = 230;
-    this.jumpForce = -390;
-    this.flyLift = -125;
-    this.gravity = 920;
+    this.speed = PHYSICS.maxSpeed;
+    this.jumpForce = PHYSICS.jumpForce;
+    this.flyLift = PHYSICS.airCurrentLift;
+    this.gravity = PHYSICS.gravity;
 
     this.facing = 1; // 1 right, -1 left
     this.grounded = false;
     this.airCurrentActive = false;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.squashX = 1;
+    this.squashY = 1;
     this.state = "idle"; // "idle" | "walk" | "fly"
     this.animTime = 0;
     this.blinkTimer = 2.6;
@@ -31,6 +35,10 @@ class Player {
     this.vy = 0;
     this.grounded = false;
     this.airCurrentActive = false;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.squashX = 1;
+    this.squashY = 1;
     this.state = "idle";
     this.standingIsland = null;
     this.lastIslandY = null;
@@ -57,41 +65,53 @@ class Player {
     const moveRight = engine.isKeyDown("ArrowRight") || engine.isKeyDown("KeyD");
     const jumpPressed = engine.isKeyDown("ArrowUp") || engine.isKeyDown("KeyW");
     const airCurrentPressed = engine.isKeyDown("Space");
+    const wasGrounded = this.grounded;
 
-    // Horizontal movement
+    // Horizontal velocity with acceleration, ground friction, and air drag
+    let inputDir = 0;
     if (moveLeft && !moveRight) {
-      this.vx = -this.speed;
+      inputDir = -1;
       this.facing = -1;
     } else if (moveRight && !moveLeft) {
-      this.vx = this.speed;
+      inputDir = 1;
       this.facing = 1;
+    }
+    applyHorizontalPhysics(this, inputDir, dt);
+
+    // Jump buffering & coyote time
+    if (jumpPressed) {
+      this.jumpBufferTimer = PHYSICS.jumpBufferTime;
     } else {
-      this.vx *= Math.pow(0.001, dt);
-      if (Math.abs(this.vx) < 4) this.vx = 0;
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
     }
 
-    // Jump on ArrowUp / W
-    if (jumpPressed && this.grounded) {
-      this.vy = this.jumpForce;
+    if (this.jumpBufferTimer > 0 && (this.grounded || this.coyoteTimer > 0)) {
+      this.vy = PHYSICS.jumpForce;
       this.grounded = false;
       this.standingIsland = null;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+      this.squashX = 0.84;
+      this.squashY = 1.22;
     }
 
     // Air-current activation on Space
     this.airCurrentActive = airCurrentPressed;
     if (airCurrentPressed) {
       if (this.grounded) {
-        this.vy = this.jumpForce * 0.85;
+        this.vy = PHYSICS.jumpForce * 0.85;
         this.grounded = false;
         this.standingIsland = null;
+        this.coyoteTimer = 0;
+        this.squashX = 0.86;
+        this.squashY = 1.18;
       } else if (this.vy > -240) {
-        this.vy += this.flyLift * dt * 12;
+        this.vy += PHYSICS.airCurrentLift * dt * 12;
       }
     }
 
-    // Gravity
-    this.vy += this.gravity * dt;
-    if (this.vy > 520) this.vy = 520;
+    // Gravity & terminal fall speed
+    applyGravity(this, dt);
 
     const prevBottom = this.y + this.height;
     this.x += this.vx * dt;
@@ -107,12 +127,13 @@ class Player {
       this.vx = 0;
     }
 
-    // Platform collision
+    // Platform collision & landing physics
     const landed = resolvePlatformCollision(this, islands, prevBottom);
     this.standingIsland = landed;
     if (landed) {
       this.lastIslandY = landed.y;
     }
+    updateLandingPhysics(this, wasGrounded, landed, dt);
 
     // Animation state
     if (!this.grounded) {
@@ -152,7 +173,7 @@ class Player {
       ctx.stroke();
     }
 
-    ctx.scale(this.facing, 1);
+    ctx.scale(this.facing * this.squashX, this.squashY);
 
     const idleBob = this.state === "idle" ? Math.sin(this.animTime * 3.5) * 1.8 : 0;
     const walkBob = this.state === "walk" ? Math.abs(Math.sin(this.animTime * 11)) * -3.5 : 0;

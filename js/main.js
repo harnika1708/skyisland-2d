@@ -3,6 +3,7 @@ const canvas = document.getElementById("game-canvas");
 const menuScreen = document.getElementById("menu-screen");
 const levelsScreen = document.getElementById("levels-screen");
 const instructionsScreen = document.getElementById("instructions-screen");
+const pauseScreen = document.getElementById("pause-screen");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
 
@@ -11,6 +12,9 @@ const btnLevels = document.getElementById("btn-levels");
 const btnInstructions = document.getElementById("btn-instructions");
 const btnLevelsBack = document.getElementById("btn-levels-back");
 const btnInstructionsBack = document.getElementById("btn-instructions-back");
+const btnResume = document.getElementById("btn-resume");
+const btnRestart = document.getElementById("btn-restart");
+const btnPauseMenu = document.getElementById("btn-pause-menu");
 const btnHudMenu = document.getElementById("btn-hud-menu");
 const levelCards = document.querySelectorAll(".level-card");
 
@@ -56,7 +60,8 @@ function showScreen(screen) {
   menuScreen.classList.toggle("active", screen === "menu");
   levelsScreen.classList.toggle("active", screen === "levels");
   instructionsScreen.classList.toggle("active", screen === "instructions");
-  gameHud.classList.toggle("active", screen === "playing");
+  pauseScreen.classList.toggle("active", screen === "paused");
+  gameHud.classList.toggle("active", screen === "playing" || screen === "paused");
 }
 
 function startLevel(levelNumber) {
@@ -77,6 +82,9 @@ btnLevels.addEventListener("click", () => showScreen("levels"));
 btnInstructions.addEventListener("click", () => showScreen("instructions"));
 btnLevelsBack.addEventListener("click", () => showScreen("menu"));
 btnInstructionsBack.addEventListener("click", () => showScreen("menu"));
+btnResume.addEventListener("click", () => showScreen("playing"));
+btnRestart.addEventListener("click", () => startLevel(selectedLevel));
+btnPauseMenu.addEventListener("click", () => showScreen("menu"));
 btnHudMenu.addEventListener("click", () => showScreen("menu"));
 
 levelCards.forEach((card) => {
@@ -87,8 +95,27 @@ levelCards.forEach((card) => {
 });
 
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && currentState !== "menu") {
-    showScreen("menu");
+  // Prevent page scroll for game keys while playing
+  if (
+    currentState === "playing" &&
+    ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)
+  ) {
+    event.preventDefault();
+  }
+
+  if (event.key === "Escape") {
+    if (currentState === "playing") {
+      showScreen("paused");
+    } else if (currentState === "paused") {
+      showScreen("playing");
+    } else if (currentState === "levels" || currentState === "instructions") {
+      showScreen("menu");
+    }
+  } else if (
+    (event.code === "KeyR" || event.key === "r" || event.key === "R") &&
+    (currentState === "playing" || currentState === "paused")
+  ) {
+    startLevel(selectedLevel);
   }
 });
 
@@ -108,7 +135,7 @@ function render(ctx, engine) {
 
   environment.render(ctx, levelInfo);
 
-  if (currentState === "playing") {
+  if (currentState === "playing" || currentState === "paused") {
     for (const island of levelIslands) {
       island.render(ctx, engine.elapsedTime);
     }

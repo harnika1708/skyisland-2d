@@ -16,6 +16,7 @@ class Player {
 
     this.facing = 1; // 1 right, -1 left
     this.grounded = false;
+    this.airCurrentActive = false;
     this.state = "idle"; // "idle" | "walk" | "fly"
     this.animTime = 0;
     this.blinkTimer = 2.6;
@@ -29,6 +30,7 @@ class Player {
     this.vx = 0;
     this.vy = 0;
     this.grounded = false;
+    this.airCurrentActive = false;
     this.state = "idle";
     this.standingIsland = null;
     this.lastIslandY = null;
@@ -53,8 +55,8 @@ class Player {
 
     const moveLeft = engine.isKeyDown("ArrowLeft") || engine.isKeyDown("KeyA");
     const moveRight = engine.isKeyDown("ArrowRight") || engine.isKeyDown("KeyD");
-    const jumpOrFly =
-      engine.isKeyDown("Space") || engine.isKeyDown("ArrowUp") || engine.isKeyDown("KeyW");
+    const jumpPressed = engine.isKeyDown("ArrowUp") || engine.isKeyDown("KeyW");
+    const airCurrentPressed = engine.isKeyDown("Space");
 
     // Horizontal movement
     if (moveLeft && !moveRight) {
@@ -68,14 +70,22 @@ class Player {
       if (Math.abs(this.vx) < 4) this.vx = 0;
     }
 
-    // Jump & gentle flying flap
-    if (jumpOrFly) {
+    // Jump on ArrowUp / W
+    if (jumpPressed && this.grounded) {
+      this.vy = this.jumpForce;
+      this.grounded = false;
+      this.standingIsland = null;
+    }
+
+    // Air-current activation on Space
+    this.airCurrentActive = airCurrentPressed;
+    if (airCurrentPressed) {
       if (this.grounded) {
-        this.vy = this.jumpForce;
+        this.vy = this.jumpForce * 0.85;
         this.grounded = false;
         this.standingIsland = null;
-      } else if (this.vy > -180) {
-        this.vy += this.flyLift * dt * 10;
+      } else if (this.vy > -240) {
+        this.vy += this.flyLift * dt * 12;
       }
     }
 
@@ -125,6 +135,23 @@ class Player {
 
     ctx.save();
     ctx.translate(cx, cy);
+
+    // Visual air-current swirl beneath player when Space is held
+    if (this.airCurrentActive) {
+      const pulse = 0.7 + 0.3 * Math.sin(this.animTime * 20);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.75 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 18 * pulse, 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(173, 232, 255, ${(0.8 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 32, 12 * pulse, 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     ctx.scale(this.facing, 1);
 
     const idleBob = this.state === "idle" ? Math.sin(this.animTime * 3.5) * 1.8 : 0;

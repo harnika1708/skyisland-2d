@@ -63,9 +63,11 @@
         <div class="panel">
           <h2 class="panel-title">How to Play</h2>
           <ul class="instructions-list">
-            <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> <span>Move left &amp; right</span></li>
-            <li><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> <span>Jump across islands</span></li>
-            <li><kbd>Esc</kbd> <span>Return to Main Menu</span></li>
+            <li><kbd>←</kbd> / <kbd>→</kbd> or <kbd>A</kbd> / <kbd>D</kbd> <span>Move left &amp; right</span></li>
+            <li><kbd>↑</kbd> / <kbd>W</kbd> <span>Jump across islands</span></li>
+            <li><kbd>Space</kbd> <span>Activate air current</span></li>
+            <li><kbd>R</kbd> <span>Restart current level</span></li>
+            <li><kbd>Esc</kbd> <span>Pause / Resume game</span></li>
           </ul>
           <p class="instructions-note">
             Collect glowing sky crystals and reach the portal on each floating island without falling into the clouds!
@@ -73,6 +75,18 @@
           <button id="btn-instructions-back" class="game-btn btn-back" type="button">
             Back to Menu
           </button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-screen" class="overlay" aria-label="Paused">
+        <div class="panel pause-panel">
+          <h2 class="panel-title">Paused</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="game-btn btn-primary" type="button">Resume</button>
+            <button id="btn-restart" class="game-btn btn-secondary" type="button">Restart</button>
+            <button id="btn-pause-menu" class="game-btn btn-back" type="button">Main Menu</button>
+          </div>
         </div>
       </section>
 

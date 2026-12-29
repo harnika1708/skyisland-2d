@@ -345,10 +345,11 @@ kbd {
   box-shadow: 0 4px 12px rgba(16, 42, 67, 0.16);
 }
 
-.hud-left {
+.hud-left,
+.hud-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 

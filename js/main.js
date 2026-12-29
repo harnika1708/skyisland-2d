@@ -8,6 +8,8 @@ const levelCompleteScreen = document.getElementById("level-complete-screen");
 const completeSummary = document.getElementById("complete-summary");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudScoreLabel = document.getElementById("hud-score-label");
+const hudTimeLabel = document.getElementById("hud-time-label");
 const hudProgressLabel = document.getElementById("hud-progress-label");
 const energyBarFill = document.getElementById("energy-bar-fill");
 const energyText = document.getElementById("energy-text");
@@ -24,6 +26,8 @@ const btnPauseMenu = document.getElementById("btn-pause-menu");
 const btnNextLevel = document.getElementById("btn-next-level");
 const btnReplayLevel = document.getElementById("btn-replay-level");
 const btnCompleteMenu = document.getElementById("btn-complete-menu");
+const btnHudPause = document.getElementById("btn-hud-pause");
+const btnHudRestart = document.getElementById("btn-hud-restart");
 const btnHudMenu = document.getElementById("btn-hud-menu");
 const levelCards = document.querySelectorAll(".level-card");
 
@@ -60,6 +64,8 @@ const LEVELS = {
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let unlockedLevel = Number(localStorage.getItem("skyIslandUnlockedLevel")) || 1;
+let levelScore = 0;
+let levelTime = 0;
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
 let levelObstacles = createLevelObstacles(selectedLevel);
@@ -104,6 +110,18 @@ function updateLevelCards() {
   btnStartSelected.textContent = `Start Level ${selectedLevel}`;
 }
 
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  const mins = String(Math.floor(total / 60)).padStart(2, "0");
+  const secs = String(total % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function updateStatsHud() {
+  hudScoreLabel.textContent = `Score: ${levelScore}`;
+  hudTimeLabel.textContent = formatTime(levelTime);
+}
+
 function updateProgressHud() {
   const visitedCount = levelIslands.filter((island) => island.visited).length;
   hudProgressLabel.textContent = `Islands: ${visitedCount}/${levelIslands.length}`;
@@ -124,6 +142,8 @@ function showScreen(screen) {
 
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
+  levelScore = 0;
+  levelTime = 0;
   levelIslands = createLevelIslands(levelNumber);
   levelAirCurrents = createLevelAirCurrents(levelNumber);
   levelObstacles = createLevelObstacles(levelNumber);
@@ -148,6 +168,7 @@ function startLevel(levelNumber) {
   player.reset();
   updateEnergyMeter();
   updateProgressHud();
+  updateStatsHud();
   const levelInfo = LEVELS[levelNumber] || LEVELS[1];
   hudLevelLabel.textContent = `Level ${levelNumber}: ${levelInfo.name}`;
   showScreen("playing");
@@ -172,6 +193,14 @@ btnNextLevel.addEventListener("click", () => {
 });
 btnReplayLevel.addEventListener("click", () => startLevel(selectedLevel));
 btnCompleteMenu.addEventListener("click", () => showScreen("menu"));
+btnHudPause.addEventListener("click", () => {
+  if (currentState === "playing") {
+    showScreen("paused");
+  } else if (currentState === "paused") {
+    showScreen("playing");
+  }
+});
+btnHudRestart.addEventListener("click", () => startLevel(selectedLevel));
 btnHudMenu.addEventListener("click", () => showScreen("menu"));
 
 levelCards.forEach((card) => {
@@ -211,6 +240,7 @@ window.addEventListener("keydown", (event) => {
 function update(dt, engine) {
   environment.update(dt);
   if (currentState === "playing") {
+    levelTime += dt;
     for (const current of levelAirCurrents) {
       current.update(dt);
       current.applyForce(player, dt, player.airCurrentActive);
@@ -231,6 +261,7 @@ function update(dt, engine) {
       const dy = player.y + player.height * 0.5 - orb.y;
       if (Math.hypot(dx, dy) < orb.radius + 20) {
         player.energy = Math.min(player.maxEnergy, player.energy + orb.amount);
+        levelScore += 50;
         orb.respawnTimer = 4.5;
       }
     }
@@ -241,9 +272,11 @@ function update(dt, engine) {
     if (player.standingIsland) {
       if (!player.standingIsland.visited) {
         player.standingIsland.visited = true;
+        levelScore += 100;
         updateProgressHud();
       }
       if (player.standingIsland.isDestination) {
+        levelScore += 250;
         if (selectedLevel < 3 && unlockedLevel < selectedLevel + 1) {
           unlockedLevel = selectedLevel + 1;
           localStorage.setItem("skyIslandUnlockedLevel", String(unlockedLevel));
@@ -251,8 +284,9 @@ function update(dt, engine) {
         }
         const visitedCount = levelIslands.filter((i) => i.visited).length;
         const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
-        completeSummary.textContent = `You cleared ${levelInfo.name} (${visitedCount}/${levelIslands.length} islands visited)!`;
+        completeSummary.textContent = `You cleared ${levelInfo.name} • Score: ${levelScore} • Time: ${formatTime(levelTime)} • Islands: ${visitedCount}/${levelIslands.length}`;
         btnNextLevel.textContent = selectedLevel < 3 ? "Next Level" : "Play Again";
+        updateStatsHud();
         showScreen("complete");
       }
     }
@@ -262,6 +296,7 @@ function update(dt, engine) {
       player.reset();
     }
     updateEnergyMeter();
+    updateStatsHud();
   }
 }
 

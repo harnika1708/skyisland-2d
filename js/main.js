@@ -126,6 +126,7 @@ function update(dt, engine) {
   if (currentState === "playing") {
     for (const current of levelAirCurrents) {
       current.update(dt);
+      current.applyForce(player, dt, player.airCurrentActive);
     }
     for (const island of levelIslands) {
       island.update(dt, engine.elapsedTime);

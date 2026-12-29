@@ -6,6 +6,8 @@ class AirCurrent {
     this.height = height;
     this.angle = angle; // radians; 0 points straight up
     this.strength = strength;
+    this.force = 680 * strength;
+    this.playerInside = false;
     this.time = Math.random() * 10;
 
     this.particles = Array.from({ length: 12 }, (_, i) => ({
@@ -27,6 +29,50 @@ class AirCurrent {
     }
   }
 
+  containsPoint(px, py) {
+    const dx = px - this.x;
+    const dy = py - this.y;
+    const cos = Math.cos(-this.angle);
+    const sin = Math.sin(-this.angle);
+    const localX = dx * cos - dy * sin;
+    const localY = dx * sin + dy * cos;
+
+    return (
+      Math.abs(localX) <= this.width * 0.5 + 14 &&
+      Math.abs(localY) <= this.height * 0.5 + 14
+    );
+  }
+
+  applyForce(player, dt, boosted = false) {
+    const px = player.x;
+    const py = player.y + player.height * 0.5;
+    this.playerInside = this.containsPoint(px, py);
+
+    if (!this.playerInside) return false;
+
+    const dirX = Math.sin(this.angle);
+    const dirY = -Math.cos(this.angle);
+    const multiplier = boosted ? 1.55 : 1.0;
+
+    player.vx += dirX * this.force * multiplier * dt;
+    player.vy += dirY * this.force * multiplier * dt;
+
+    // Clamp velocities so riding a current stays smooth and controllable
+    const maxWindVx = 310;
+    const maxWindVy = -340;
+    player.vx = Math.max(-maxWindVx, Math.min(maxWindVx, player.vx));
+    if (player.vy < maxWindVy) {
+      player.vy = maxWindVy;
+    }
+
+    if (dirY < -0.2 && player.vy < -40) {
+      player.grounded = false;
+      player.standingIsland = null;
+    }
+
+    return true;
+  }
+
   render(ctx, playerActive = false) {
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -34,7 +80,8 @@ class AirCurrent {
 
     const halfW = this.width * 0.5;
     const halfH = this.height * 0.5;
-    const glowBoost = playerActive ? 0.18 : 0;
+    const highlighted = playerActive || this.playerInside;
+    const glowBoost = highlighted ? 0.18 : 0;
 
     // Soft glowing stream column
     const grad = ctx.createLinearGradient(0, halfH, 0, -halfH);

@@ -54,6 +54,7 @@ let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
+let levelObstacles = createLevelObstacles(selectedLevel);
 let energyOrbs = createEnergyOrbs(levelIslands);
 const player = new Player(levelIslands[0].x, levelIslands[0].y - 80);
 
@@ -92,6 +93,7 @@ function startLevel(levelNumber) {
   selectedLevel = levelNumber;
   levelIslands = createLevelIslands(levelNumber);
   levelAirCurrents = createLevelAirCurrents(levelNumber);
+  levelObstacles = createLevelObstacles(levelNumber);
   energyOrbs = createEnergyOrbs(levelIslands);
   const firstIsland = levelIslands[0];
   player.spawnX = firstIsland.x;
@@ -156,6 +158,9 @@ function update(dt, engine) {
     for (const island of levelIslands) {
       island.update(dt, engine.elapsedTime);
     }
+    for (const obstacle of levelObstacles) {
+      obstacle.update(engine.elapsedTime);
+    }
     // Update & collect energy recharge orbs
     for (const orb of energyOrbs) {
       if (orb.respawnTimer > 0) {
@@ -170,6 +175,12 @@ function update(dt, engine) {
       }
     }
     player.update(dt, engine, levelIslands, canvas.width, canvas.height);
+    resolveWorldBoundaries(player, canvas.width);
+
+    // Obstacle collision or falling detection
+    if (checkObstacleCollision(player, levelObstacles) || checkFallOut(player, canvas.height)) {
+      player.reset();
+    }
     updateEnergyMeter();
   }
 }
@@ -186,6 +197,9 @@ function render(ctx, engine) {
     }
     for (const island of levelIslands) {
       island.render(ctx, engine.elapsedTime);
+    }
+    for (const obstacle of levelObstacles) {
+      obstacle.render(ctx);
     }
     // Render glowing energy recharge orbs
     for (const orb of energyOrbs) {

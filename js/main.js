@@ -51,6 +51,7 @@ const LEVELS = {
 let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let levelIslands = createLevelIslands(selectedLevel);
+let levelAirCurrents = createLevelAirCurrents(selectedLevel);
 const player = new Player(levelIslands[0].x, levelIslands[0].y - 80);
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
@@ -67,6 +68,7 @@ function showScreen(screen) {
 function startLevel(levelNumber) {
   selectedLevel = levelNumber;
   levelIslands = createLevelIslands(levelNumber);
+  levelAirCurrents = createLevelAirCurrents(levelNumber);
   const firstIsland = levelIslands[0];
   player.spawnX = firstIsland.x;
   player.spawnY = firstIsland.y - 80;
@@ -122,6 +124,9 @@ window.addEventListener("keydown", (event) => {
 function update(dt, engine) {
   environment.update(dt);
   if (currentState === "playing") {
+    for (const current of levelAirCurrents) {
+      current.update(dt);
+    }
     for (const island of levelIslands) {
       island.update(dt, engine.elapsedTime);
     }
@@ -136,6 +141,9 @@ function render(ctx, engine) {
   environment.render(ctx, levelInfo);
 
   if (currentState === "playing" || currentState === "paused") {
+    for (const current of levelAirCurrents) {
+      current.render(ctx, player.airCurrentActive);
+    }
     for (const island of levelIslands) {
       island.render(ctx, engine.elapsedTime);
     }

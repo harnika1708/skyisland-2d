@@ -17,6 +17,10 @@ class Player {
     this.facing = 1; // 1 right, -1 left
     this.grounded = false;
     this.airCurrentActive = false;
+    this.maxEnergy = 100;
+    this.energy = 100;
+    this.energyDrainRate = 38; // per second while using air current
+    this.groundRechargeRate = 18; // slow recharge while standing on an island
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.squashX = 1;
@@ -35,6 +39,7 @@ class Player {
     this.vy = 0;
     this.grounded = false;
     this.airCurrentActive = false;
+    this.energy = this.maxEnergy;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.squashX = 1;
@@ -95,9 +100,11 @@ class Player {
       this.squashY = 1.22;
     }
 
-    // Air-current activation on Space
-    this.airCurrentActive = airCurrentPressed;
-    if (airCurrentPressed) {
+    // Air-current activation on Space (only when energy is available)
+    const canUseAirCurrent = airCurrentPressed && this.energy > 0;
+    this.airCurrentActive = canUseAirCurrent;
+    if (canUseAirCurrent) {
+      this.energy = Math.max(0, this.energy - this.energyDrainRate * dt);
       if (this.grounded) {
         this.vy = PHYSICS.jumpForce * 0.85;
         this.grounded = false;
@@ -108,6 +115,8 @@ class Player {
       } else if (this.vy > -240) {
         this.vy += PHYSICS.airCurrentLift * dt * 12;
       }
+    } else if (this.grounded && this.energy < this.maxEnergy) {
+      this.energy = Math.min(this.maxEnergy, this.energy + this.groundRechargeRate * dt);
     }
 
     // Gravity & terminal fall speed

@@ -6,6 +6,8 @@ const instructionsScreen = document.getElementById("instructions-screen");
 const pauseScreen = document.getElementById("pause-screen");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const energyBarFill = document.getElementById("energy-bar-fill");
+const energyText = document.getElementById("energy-text");
 
 const btnPlay = document.getElementById("btn-play");
 const btnLevels = document.getElementById("btn-levels");
@@ -52,7 +54,28 @@ let currentState = "menu"; // "menu" | "levels" | "instructions" | "playing"
 let selectedLevel = 1;
 let levelIslands = createLevelIslands(selectedLevel);
 let levelAirCurrents = createLevelAirCurrents(selectedLevel);
+let energyOrbs = createEnergyOrbs(levelIslands);
 const player = new Player(levelIslands[0].x, levelIslands[0].y - 80);
+
+function createEnergyOrbs(islands) {
+  // Place glowing recharge orbs above islands after the first one
+  return islands.slice(1).map((isl, index) => ({
+    x: isl.x,
+    y: isl.baseY - 58,
+    radius: 10,
+    amount: 45,
+    phase: index * 1.3,
+    respawnTimer: 0
+  }));
+}
+
+function updateEnergyMeter() {
+  const pct = Math.round((player.energy / player.maxEnergy) * 100);
+  energyBarFill.style.width = `${pct}%`;
+  energyText.textContent = `${pct}%`;
+  energyBarFill.classList.toggle("low", pct > 0 && pct <= 35);
+  energyBarFill.classList.toggle("empty", pct === 0);
+}
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
 
@@ -69,10 +92,12 @@ function startLevel(levelNumber) {
   selectedLevel = levelNumber;
   levelIslands = createLevelIslands(levelNumber);
   levelAirCurrents = createLevelAirCurrents(levelNumber);
+  energyOrbs = createEnergyOrbs(levelIslands);
   const firstIsland = levelIslands[0];
   player.spawnX = firstIsland.x;
   player.spawnY = firstIsland.y - 80;
   player.reset();
+  updateEnergyMeter();
   const levelInfo = LEVELS[levelNumber] || LEVELS[1];
   hudLevelLabel.textContent = `Level ${levelNumber}: ${levelInfo.name}`;
   showScreen("playing");
@@ -131,7 +156,21 @@ function update(dt, engine) {
     for (const island of levelIslands) {
       island.update(dt, engine.elapsedTime);
     }
+    // Update & collect energy recharge orbs
+    for (const orb of energyOrbs) {
+      if (orb.respawnTimer > 0) {
+        orb.respawnTimer = Math.max(0, orb.respawnTimer - dt);
+        continue;
+      }
+      const dx = player.x - orb.x;
+      const dy = player.y + player.height * 0.5 - orb.y;
+      if (Math.hypot(dx, dy) < orb.radius + 20) {
+        player.energy = Math.min(player.maxEnergy, player.energy + orb.amount);
+        orb.respawnTimer = 4.5;
+      }
+    }
     player.update(dt, engine, levelIslands, canvas.width, canvas.height);
+    updateEnergyMeter();
   }
 }
 
@@ -147,6 +186,28 @@ function render(ctx, engine) {
     }
     for (const island of levelIslands) {
       island.render(ctx, engine.elapsedTime);
+    }
+    // Render glowing energy recharge orbs
+    for (const orb of energyOrbs) {
+      if (orb.respawnTimer > 0) continue;
+      const bob = Math.sin(engine.elapsedTime * 3 + orb.phase) * 5;
+      const oy = orb.y + bob;
+      const glow = ctx.createRadialGradient(orb.x, oy, 2, orb.x, oy, orb.radius * 2.2);
+      glow.addColorStop(0, "rgba(180, 245, 255, 0.95)");
+      glow.addColorStop(0.5, "rgba(0, 180, 216, 0.45)");
+      glow.addColorStop(1, "rgba(0, 180, 216, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(orb.x, oy, orb.radius * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#90e0ef";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(orb.x, oy, orb.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
     player.render(ctx);
 

@@ -92,8 +92,17 @@
 
       <!-- Active Game HUD Overlay -->
       <section id="game-hud" class="hud-overlay" aria-label="Game HUD">
-        <div class="hud-pill">
-          <span id="hud-level-label">Level 1: Cloud Meadow</span>
+        <div class="hud-left">
+          <div class="hud-pill">
+            <span id="hud-level-label">Level 1: Cloud Meadow</span>
+          </div>
+          <div class="energy-meter" aria-label="Air Current Energy">
+            <span class="energy-label">Wind</span>
+            <div class="energy-track">
+              <div id="energy-bar-fill" class="energy-fill"></div>
+            </div>
+            <span id="energy-text" class="energy-text">100%</span>
+          </div>
         </div>
         <button id="btn-hud-menu" class="game-btn btn-small" type="button">
           Main Menu

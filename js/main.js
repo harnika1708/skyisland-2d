@@ -181,6 +181,11 @@ function showScreen(screen) {
   if (btnHudPause) {
     btnHudPause.textContent = screen === "paused" ? "Resume" : "Pause";
   }
+  if (screen === "menu" || screen === "paused" || screen === "gameover" || screen === "complete") {
+    audio.stopMusic();
+  } else if (screen === "playing") {
+    audio.startMusic(selectedLevel);
+  }
 }
 
 function startLevel(levelNumber) {

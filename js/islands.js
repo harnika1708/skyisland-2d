@@ -1,5 +1,5 @@
 class FloatingIsland {
-  constructor({ x, y, width, height, bobAmp = 4, bobSpeed = 1.2, phase = 0, tree = false }) {
+  constructor({ x, y, width, height, bobAmp = 4, bobSpeed = 1.2, phase = 0, tree = false, isDestination = false }) {
     this.baseX = x;
     this.baseY = y;
     this.x = x;
@@ -10,6 +10,8 @@ class FloatingIsland {
     this.bobSpeed = bobSpeed;
     this.phase = phase;
     this.tree = tree;
+    this.isDestination = isDestination;
+    this.visited = false;
     this.surfaceOffset = 14;
 
     this.flowers = this._createFlowers();
@@ -122,10 +124,48 @@ class FloatingIsland {
     ctx.stroke();
 
     // Highlight strip on top edge
-    ctx.fillStyle = "#74d49e";
+    ctx.fillStyle = this.visited ? "#a7f3d0" : "#74d49e";
     ctx.beginPath();
     ctx.roundRect(-this.width * 0.48, -this.surfaceOffset + 2, this.width * 0.96, 11, 7);
     ctx.fill();
+
+    // Destination portal beacon on the final island
+    if (this.isDestination) {
+      const pulse = 0.88 + 0.12 * Math.sin(time * 4.5);
+      ctx.save();
+      ctx.translate(0, -this.surfaceOffset - 34);
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 34 * pulse);
+      glow.addColorStop(0, "rgba(255, 243, 176, 0.95)");
+      glow.addColorStop(0.55, "rgba(114, 239, 221, 0.5)");
+      glow.addColorStop(1, "rgba(114, 239, 221, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = "rgba(72, 202, 228, 0.65)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 15, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (this.visited) {
+      // Small golden visited indicator
+      ctx.fillStyle = "#ffd166";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, -this.surfaceOffset - 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Flowers over grass
     for (const f of this.flowers) {
@@ -205,7 +245,7 @@ function createLevelIslands(levelNumber) {
       new FloatingIsland({ x: 140, y: 420, width: 190, height: 68, phase: 0.2, tree: true }),
       new FloatingIsland({ x: 375, y: 360, width: 120, height: 52, phase: 1.1 }),
       new FloatingIsland({ x: 565, y: 320, width: 135, height: 56, phase: 2.0 }),
-      new FloatingIsland({ x: 790, y: 365, width: 205, height: 74, phase: 2.8, tree: true })
+      new FloatingIsland({ x: 790, y: 365, width: 205, height: 74, phase: 2.8, tree: true, isDestination: true })
     ];
   }
   if (levelNumber === 3) {
@@ -214,14 +254,14 @@ function createLevelIslands(levelNumber) {
       new FloatingIsland({ x: 330, y: 350, width: 110, height: 48, phase: 1.4 }),
       new FloatingIsland({ x: 500, y: 270, width: 115, height: 48, phase: 2.2 }),
       new FloatingIsland({ x: 675, y: 330, width: 120, height: 52, phase: 3.1 }),
-      new FloatingIsland({ x: 845, y: 245, width: 155, height: 62, phase: 3.9, tree: true })
+      new FloatingIsland({ x: 845, y: 245, width: 155, height: 62, phase: 3.9, tree: true, isDestination: true })
     ];
   }
   // Level 1: Cloud Meadow
   return [
     new FloatingIsland({ x: 185, y: 420, width: 240, height: 78, phase: 0.0, tree: true }),
     new FloatingIsland({ x: 470, y: 370, width: 175, height: 64, phase: 1.3 }),
-    new FloatingIsland({ x: 760, y: 335, width: 220, height: 74, phase: 2.4, tree: true })
+    new FloatingIsland({ x: 760, y: 335, width: 220, height: 74, phase: 2.4, tree: true, isDestination: true })
   ];
 }
 

@@ -4,8 +4,11 @@ const menuScreen = document.getElementById("menu-screen");
 const levelsScreen = document.getElementById("levels-screen");
 const instructionsScreen = document.getElementById("instructions-screen");
 const pauseScreen = document.getElementById("pause-screen");
+const levelCompleteScreen = document.getElementById("level-complete-screen");
+const completeSummary = document.getElementById("complete-summary");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudProgressLabel = document.getElementById("hud-progress-label");
 const energyBarFill = document.getElementById("energy-bar-fill");
 const energyText = document.getElementById("energy-text");
 
@@ -17,6 +20,9 @@ const btnInstructionsBack = document.getElementById("btn-instructions-back");
 const btnResume = document.getElementById("btn-resume");
 const btnRestart = document.getElementById("btn-restart");
 const btnPauseMenu = document.getElementById("btn-pause-menu");
+const btnNextLevel = document.getElementById("btn-next-level");
+const btnReplayLevel = document.getElementById("btn-replay-level");
+const btnCompleteMenu = document.getElementById("btn-complete-menu");
 const btnHudMenu = document.getElementById("btn-hud-menu");
 const levelCards = document.querySelectorAll(".level-card");
 
@@ -80,13 +86,22 @@ function updateEnergyMeter() {
 
 const environment = new SkyEnvironment(canvas.width, canvas.height);
 
+function updateProgressHud() {
+  const visitedCount = levelIslands.filter((island) => island.visited).length;
+  hudProgressLabel.textContent = `Islands: ${visitedCount}/${levelIslands.length}`;
+}
+
 function showScreen(screen) {
   currentState = screen;
   menuScreen.classList.toggle("active", screen === "menu");
   levelsScreen.classList.toggle("active", screen === "levels");
   instructionsScreen.classList.toggle("active", screen === "instructions");
   pauseScreen.classList.toggle("active", screen === "paused");
-  gameHud.classList.toggle("active", screen === "playing" || screen === "paused");
+  levelCompleteScreen.classList.toggle("active", screen === "complete");
+  gameHud.classList.toggle(
+    "active",
+    screen === "playing" || screen === "paused" || screen === "complete"
+  );
 }
 
 function startLevel(levelNumber) {
@@ -100,6 +115,7 @@ function startLevel(levelNumber) {
   player.spawnY = firstIsland.y - 80;
   player.reset();
   updateEnergyMeter();
+  updateProgressHud();
   const levelInfo = LEVELS[levelNumber] || LEVELS[1];
   hudLevelLabel.textContent = `Level ${levelNumber}: ${levelInfo.name}`;
   showScreen("playing");
@@ -114,6 +130,12 @@ btnInstructionsBack.addEventListener("click", () => showScreen("menu"));
 btnResume.addEventListener("click", () => showScreen("playing"));
 btnRestart.addEventListener("click", () => startLevel(selectedLevel));
 btnPauseMenu.addEventListener("click", () => showScreen("menu"));
+btnNextLevel.addEventListener("click", () => {
+  const next = selectedLevel < 3 ? selectedLevel + 1 : 1;
+  startLevel(next);
+});
+btnReplayLevel.addEventListener("click", () => startLevel(selectedLevel));
+btnCompleteMenu.addEventListener("click", () => showScreen("menu"));
 btnHudMenu.addEventListener("click", () => showScreen("menu"));
 
 levelCards.forEach((card) => {
@@ -177,6 +199,21 @@ function update(dt, engine) {
     player.update(dt, engine, levelIslands, canvas.width, canvas.height);
     resolveWorldBoundaries(player, canvas.width);
 
+    // Island landing & progression tracking
+    if (player.standingIsland) {
+      if (!player.standingIsland.visited) {
+        player.standingIsland.visited = true;
+        updateProgressHud();
+      }
+      if (player.standingIsland.isDestination) {
+        const visitedCount = levelIslands.filter((i) => i.visited).length;
+        const levelInfo = LEVELS[selectedLevel] || LEVELS[1];
+        completeSummary.textContent = `You cleared ${levelInfo.name} (${visitedCount}/${levelIslands.length} islands visited)!`;
+        btnNextLevel.textContent = selectedLevel < 3 ? "Next Level" : "Play Again";
+        showScreen("complete");
+      }
+    }
+
     // Obstacle collision or falling detection
     if (checkObstacleCollision(player, levelObstacles) || checkFallOut(player, canvas.height)) {
       player.reset();
@@ -191,7 +228,7 @@ function render(ctx, engine) {
 
   environment.render(ctx, levelInfo);
 
-  if (currentState === "playing" || currentState === "paused") {
+  if (currentState === "playing" || currentState === "paused" || currentState === "complete") {
     for (const current of levelAirCurrents) {
       current.render(ctx, player.airCurrentActive);
     }

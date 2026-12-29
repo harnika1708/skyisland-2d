@@ -90,11 +90,29 @@
         </div>
       </section>
 
+      <!-- Level Complete Overlay -->
+      <section id="level-complete-screen" class="overlay" aria-label="Level Complete">
+        <div class="panel">
+          <h2 class="panel-title">Level Complete!</h2>
+          <p id="complete-summary" class="instructions-note">
+            You reached the destination sky island!
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="game-btn btn-primary" type="button">Next Level</button>
+            <button id="btn-replay-level" class="game-btn btn-secondary" type="button">Replay</button>
+            <button id="btn-complete-menu" class="game-btn btn-back" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Active Game HUD Overlay -->
       <section id="game-hud" class="hud-overlay" aria-label="Game HUD">
         <div class="hud-left">
           <div class="hud-pill">
             <span id="hud-level-label">Level 1: Cloud Meadow</span>
+          </div>
+          <div class="hud-pill">
+            <span id="hud-progress-label">Islands: 0/3</span>
           </div>
           <div class="energy-meter" aria-label="Air Current Energy">
             <span class="energy-label">Wind</span>
